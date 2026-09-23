@@ -1,8 +1,8 @@
 # provenny
 
-[![build](https://github.com/hafaio/provenny/actions/workflows/build.yml/badge.svg)](https://github.com/hafaio/provenny/actions/workflows/build.yml)
+[![build](https://github.com/hafacc/provenny/actions/workflows/build.yml/badge.svg)](https://github.com/hafacc/provenny/actions/workflows/build.yml)
 [![pypi](https://img.shields.io/pypi/v/provenny)](https://pypi.org/project/provenny/)
-[![docs](https://img.shields.io/badge/docs-hafaio.github.io-blue)](https://hafaio.github.io/provenny/)
+[![docs](https://img.shields.io/badge/docs-hafa.cc-blue)](https://hafa.cc/provenny/)
 
 Lay out area-proportional euler/venn diagrams for any number of sets.
 
