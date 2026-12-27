@@ -22,14 +22,14 @@ from provenny import proportional_venn
 # Area of every subset you care about; omitted subsets are empty.
 diagram = proportional_venn({"A": 1.0, "B": 1.0, "AB": 0.4})
 
-diagram.names       # ('A', 'B')
-diagram["A"]        # an Ellipse for set A (or the spelled-out diagram.ellipse("A"))
+diagram.names  # ('A', 'B')
+diagram["A"]  # an Ellipse for set A (or the spelled-out diagram.ellipse("A"))
 
 # A zone is a region inside some sets and outside the rest (None if it is empty)
-ab = diagram.zone("AB")      # the A & B zone, or None
-ab.center                    # (x, y) label point, always inside the zone
-ab.area                      # exact realized area
-ab.svg_path()                # boundary as a fillable path (see Plotting)
+ab = diagram.zone("AB")  # the A & B zone, or None
+ab.center  # (x, y) label point, always inside the zone
+ab.area  # exact realized area
+ab.svg_path()  # boundary as a fillable path (see Plotting)
 ```
 
 Each key is the collection of set names a subset is inside. For single-character names a
@@ -42,11 +42,15 @@ members, `frozenset`s), and the returned `Diagram` is generic over the label typ
 ```python
 from enum import Enum, auto
 
+
 class Team(Enum):
     RED = auto()
     BLUE = auto()
 
-diagram = proportional_venn({(Team.RED,): 1.0, (Team.BLUE,): 1.0, (Team.RED, Team.BLUE): 0.4})
+
+diagram = proportional_venn(
+    {(Team.RED,): 1.0, (Team.BLUE,): 1.0, (Team.RED, Team.BLUE): 0.4}
+)
 diagram.zone({Team.RED, Team.BLUE})
 ```
 
@@ -77,7 +81,11 @@ diagram = proportional_venn({"A": 1.0, "B": 1.0, "AB": 0.4}, mode="ellipse")
 _, axes = plt.subplots()
 for name in diagram.names:
     e = diagram[name]
-    axes.add_patch(Ellipse(e.center, 2 * e.major, 2 * e.minor, angle=np.degrees(e.angle), alpha=0.4))
+    axes.add_patch(
+        Ellipse(
+            e.center, 2 * e.major, 2 * e.minor, angle=np.degrees(e.angle), alpha=0.4
+        )
+    )
 for names in ("A", "B", "AB"):
     z = diagram.zone(names)
     if z is not None:

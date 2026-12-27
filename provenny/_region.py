@@ -43,7 +43,7 @@ def _signed_distances(ellipses: F64Array, x: float, y: float) -> F64Array:
     rho = np.hypot(along_major, along_minor)
     grad_x = (along_major * cos_a / major - along_minor * sin_a / minor) / rho
     grad_y = (along_major * sin_a / major + along_minor * cos_a / minor) / rho
-    distance = (1.0 - rho) / np.hypot(grad_x, grad_y)
+    distance: F64Array = (1.0 - rho) / np.hypot(grad_x, grad_y)
     # at the center (rho -> 0) the gradient is undefined; nearest boundary is the minor axis
     return np.where(rho < _CENTER_EPS, np.minimum(major, minor), distance)
 

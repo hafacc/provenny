@@ -20,7 +20,7 @@ _SUBPIXEL = 1e-3  # cubic bezier stays this close to the true ellipse
 _SLACK = 1e-12  # float slack for a "<=" on an exact quarter turn
 
 
-def _arc(  # noqa: PLR0913
+def _arc(  # noqa: PLR0913, PLR0917
     cx: float,
     cy: float,
     major: float,
