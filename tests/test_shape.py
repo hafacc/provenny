@@ -133,3 +133,9 @@ def test_ellipse_contains_and_anomaly_roundtrip() -> None:
     assert not ellipse.contains(center_x + 10.0, center_y)  # far outside
     for anomaly in (0.3, 1.2, 3.0):
         assert np.isclose(ellipse.anomaly(*ellipse.point_at(anomaly)), anomaly)
+
+
+def test_canonicalize_wraps_a_tiny_negative_angle() -> None:
+    """An angle a hair below zero lands inside ``[0, pi)``, not on pi."""
+    rows = canonicalize(np.array([[0.0, 0.0, 2.0, 1.0, -1e-17]]))
+    assert Ellipse(rows[0]).angle == 0.0

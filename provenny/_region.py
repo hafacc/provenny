@@ -15,10 +15,14 @@ import numba as nb
 import numpy as np
 from scipy import optimize as spo
 
+from ._shape import zone_frame
 from ._types import BoolArray, F64Array
 
 # below this frame radius the point is the center, where the gradient is undefined
 _CENTER_EPS = 1e-12
+
+# scipy sizes its default simplex by each start coordinate, which vanishes at the origin
+_START_SIMPLEX = np.array([[0.0, 0.0], [0.05, 0.0], [0.0, 0.05]])
 
 # readonly params: a writable arg converts to readonly, so one signature takes frozen and fresh
 RO1 = nb.types.Array(nb.float64, 1, "A", readonly=True)
@@ -100,15 +104,22 @@ def region_center(
         raise ValueError(f"inside must have one flag per set ({ellipses.shape[0]})")
     elif not flags.any():
         raise ValueError("no set flagged: the exterior is not a region")
-    in_centers = ellipses[flags, :2]
+    rows, shift, scale = zone_frame(ellipses, flags)
+    in_centers = rows[flags, :2]
 
     # derivative-free: the min-of-distances objective is kinked at its optimum, where gradient
     # methods converge to a worse-clearance point -- Nelder-Mead is slower but more robust
     def solves() -> Iterator[tuple[float, float, float]]:
-        starts = itertools.chain(in_centers, in_centers.mean(0, keepdims=True), seeds)
+        starts = itertools.chain(
+            in_centers, in_centers.mean(0, keepdims=True), (seeds - shift) / scale
+        )
         for start in starts:
             res = spo.minimize(
-                _neg_clearance, start, args=(ellipses, flags), method="Nelder-Mead"
+                _neg_clearance,
+                start,
+                args=(rows, flags),
+                method="Nelder-Mead",
+                options={"initial_simplex": start + _START_SIMPLEX},
             )
             yield res.fun, *res.x
 
@@ -117,4 +128,5 @@ def region_center(
         raise ValueError(
             f"the region inside sets {np.flatnonzero(flags).tolist()} is empty"
         )
-    return (float(x), float(y))
+    shift_x, shift_y = shift
+    return (float(x * scale + shift_x), float(y * scale + shift_y))

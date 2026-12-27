@@ -32,6 +32,7 @@ def minimize(
     method: str | None = ...,
     jac: Callable[..., NDArray[np.float64]] | bool | None = ...,
     constraints: object = ...,
+    options: dict[str, object] | None = ...,
 ) -> _MinimizeResult:
     """Minimize a scalar function of one or more variables."""
 

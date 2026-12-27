@@ -30,11 +30,17 @@ from ._shape import (
     loops_svg_path,
     require_canonical,
     sample_loop,
+    zone_frame,
 )
 from ._types import BoolArray, F64Array, U8Array
 
-# merge crossing points closer than this (in layout units) into one boundary node
+# merge crossing points closer than this (in the zone's frame) into one boundary node
 _NODE_TOL = 1e-6
+# treat ellipses matching this closely (in the zone's frame) as the same one: roundoff scatters
+# their crossings, which leaves slivers that don't close
+_TWIN_TOL = 1e-5
+# where along an arc to test its side: off-center, as symmetric layouts touch at midpoints
+_PROBE = 0.4
 
 
 def _full_arcs(ellipses: F64Array) -> list[Arc]:
@@ -74,7 +80,7 @@ def _boundary_loops(
     for arc, arc_marks, flag in zip(arcs, marks, flags, strict=True):
         if not arc_marks:
             # uncrossed: constant membership, so one test decides the whole boundary (lobe, or hole)
-            if _borders_zone(arcs, flags, arc, *arc.ellipse.point_at(0.0), tol):
+            if _borders_zone(arcs, flags, arc, *arc.ellipse.point_at(_PROBE), tol):
                 yield [arc if flag else replace(arc, start=math.tau, end=0.0)]
             continue
         arc_marks.sort()
@@ -83,8 +89,8 @@ def _boundary_loops(
             arc_marks, rotated, strict=True
         ):
             end = next_anomaly if next_anomaly > anomaly else next_anomaly + math.tau
-            midpoint = arc.ellipse.point_at((anomaly + end) / 2.0)
-            if not _borders_zone(arcs, flags, arc, *midpoint, tol):
+            probe = arc.ellipse.point_at(anomaly + _PROBE * (end - anomaly))
+            if not _borders_zone(arcs, flags, arc, *probe, tol):
                 continue
             # orient interior-on-left: ccw where inside, reversed where outside, so arcs chain
             if flag:
@@ -207,7 +213,8 @@ def zone(ellipses: F64Array, inside: BoolArray, *, tol: float = 1e-9) -> Zone | 
 
     Returns
     -------
-    The zone, or ``None`` when it is empty in this layout.
+    The zone, or ``None`` when it is empty in this layout. Sets matching to within about 1e-5
+    of the smallest flagged set's size count as equal.
 
     Raises
     ------
@@ -227,10 +234,19 @@ def zone(ellipses: F64Array, inside: BoolArray, *, tol: float = 1e-9) -> Zone | 
         raise ValueError("no set flagged: the exterior is not a zone")
     # identical ellipses have no transversal crossing; merge them for generic position, or bail
     # if a coincident pair is flagged inside one twin and outside the other
-    collapsed = collapse_coincident(rows, flags, tol)
+    zone_rows, _, _ = zone_frame(rows, flags)
+    collapsed = collapse_coincident(zone_rows, flags, max(tol, _TWIN_TOL))
     if collapsed is None:
         return None
-    loops = [*_boundary_loops(*collapsed, tol)]
+    # an arc's anomalies don't depend on the frame, so only its ellipse is swapped back
+    placed = {
+        Ellipse(zone_row): Ellipse(row)
+        for zone_row, row in zip(zone_rows, rows, strict=True)
+    }
+    loops = [
+        [replace(arc, ellipse=placed[arc.ellipse]) for arc in loop]
+        for loop in _boundary_loops(*collapsed, tol)
+    ]
     if not loops:
         return None
     return Zone(loops, rows, flags)
