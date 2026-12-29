@@ -79,7 +79,7 @@ def _complex_cbrt(z: complex) -> complex:
 @nb.njit(
     nb.float64(*(nb.float64,) * 9), cache=True, error_model="numpy", inline="always"
 )
-def _det3_entries(  # noqa: PLR0913
+def _det3_entries(  # noqa: PLR0913, PLR0917
     a: float,
     b: float,
     c: float,
@@ -537,7 +537,7 @@ def _same_form(left: Mat3, right: Mat3, tol: float) -> bool:
     cache=True,
     error_model="numpy",
 )
-def _containment_area(  # noqa: PLR0913
+def _containment_area(  # noqa: PLR0913, PLR0917
     forms: F64Array,
     kept: F64Array,
     keep: I64Array,
@@ -765,7 +765,7 @@ def _crossings(left: F64Array, right: F64Array, tol: float) -> tuple[F64Array, i
     cache=True,
     error_model="numpy",
 )
-def _smaller_lobe_grad(  # noqa: PLR0912, PLR0913, PLR0915
+def _smaller_lobe_grad(  # noqa: PLR0912, PLR0913, PLR0915, PLR0917
     left: F64Array,
     right: F64Array,
     grad_left: F64Array,

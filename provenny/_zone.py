@@ -44,7 +44,7 @@ def _full_arcs(ellipses: F64Array) -> list[Arc]:
     return [Arc(Ellipse(row), 0.0, math.tau) for row in ellipses]
 
 
-def _borders_zone(  # noqa: PLR0913
+def _borders_zone(  # noqa: PLR0913, PLR0917
     arcs: list[Arc], flags: BoolArray, on_arc: Arc, x: float, y: float, tol: float
 ) -> bool:
     """Whether a point on ``on_arc``'s ellipse borders the zone: every other ellipse agrees."""

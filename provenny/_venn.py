@@ -57,7 +57,7 @@ def _circle_overlap_area(d: float, r1: float, r2: float, target: float) -> float
     cache=True,
     error_model="numpy",
 )
-def _cons_mds_fun(  # noqa: PLR0913
+def _cons_mds_fun(
     x_flat: F64Array,
     pinds: I64Array,
     disjoint: BoolArray,
@@ -93,7 +93,7 @@ def _cons_mds_fun(  # noqa: PLR0913
     cache=True,
     error_model="numpy",
 )
-def _cons_mds_jac(  # noqa: PLR0913
+def _cons_mds_jac(
     x_flat: F64Array,
     pinds: I64Array,
     disjoint: BoolArray,
@@ -167,7 +167,7 @@ def _pairwise_target_dists(
     # all remaining pairs partially overlap, so solve for the overlap distance
     valid = ~subset & ~disjoint
     for i, (r1, r2), target in zip(
-        np.arange(num_pairs)[valid],
+        np.flatnonzero(valid),
         (single_areas[pinds[valid]] / np.pi) ** 0.5,
         pair_areas[valid],
         strict=True,
@@ -268,7 +268,7 @@ def _smooth_ecc_penalty(ellipses: F64Array) -> float:
     cache=True,
     error_model="numpy",
 )
-def _circle_value_grad(  # noqa: PLR0913
+def _circle_value_grad(  # noqa: PLR0913, PLR0917
     x: F64Array,
     num_sets: int,
     inds: BoolArray,
@@ -472,7 +472,7 @@ def _anneal_ellipses(x: F64Array, num_sets: int) -> F64Array:
     cache=True,
     error_model="numpy",
 )
-def _anneal_objective(  # noqa: PLR0913
+def _anneal_objective(  # noqa: PLR0913, PLR0917
     x: F64Array,
     weight: float,
     num_sets: int,
@@ -533,7 +533,7 @@ def _pack_anneal_grad(
     cache=True,
     error_model="numpy",
 )
-def _fit_value_grad(  # noqa: PLR0913
+def _fit_value_grad(  # noqa: PLR0913, PLR0917
     x: F64Array,
     weight: float,
     num_sets: int,
@@ -560,7 +560,7 @@ def _fit_value_grad(  # noqa: PLR0913
     cache=True,
     error_model="numpy",
 )
-def _connected_value_grad(  # noqa: PLR0913
+def _connected_value_grad(  # noqa: PLR0913, PLR0917
     x: F64Array,
     weight: float,
     num_sets: int,
@@ -732,7 +732,7 @@ def _validate_areas(areas: F64Array) -> None:
         raise ValueError("every set must have a positive area")
 
 
-def _solve(  # noqa: PLR0913
+def _solve(  # noqa: PLR0913, PLR0917
     areas: F64Array,
     restarts: int | None,
     tol: float,
