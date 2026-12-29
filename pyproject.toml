@@ -15,9 +15,9 @@ keywords = [
 dependencies = ["numba>=0.61.2", "numpy>=2.2.6", "scipy>=1.15.3"]
 
 [project.urls]
-homepage = "https://hafaio.github.io/provenny/"
-documentation = "https://hafaio.github.io/provenny/"
-repository = "https://github.com/hafaio/provenny"
+homepage = "https://hafa.cc/provenny/"
+documentation = "https://hafa.cc/provenny/"
+repository = "https://github.com/hafacc/provenny"
 
 [dependency-groups]
 dev = [
