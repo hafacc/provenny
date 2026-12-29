@@ -1,6 +1,6 @@
 [project]
 name = "provenny"
-version = "0.2.2"
+version = "0.2.3"
 description = "Lay out area-proportional euler/venn diagrams for any number of sets"
 license = "MIT"
 readme = "README.md"
