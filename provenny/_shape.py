@@ -18,7 +18,7 @@ from typing import NamedTuple
 import numpy as np
 
 from ._kernel import arc_green, eccentric_angle, frame, point_at
-from ._types import F64Array, U8Array
+from ._types import BoolArray, F64Array, U8Array
 
 _QUARTER_TURN = math.pi / 2.0
 
@@ -91,7 +91,31 @@ def canonicalize(ellipses: F64Array) -> F64Array:
     rows[swap, 2:4] = rows[swap, 3:1:-1].copy()
     rows[swap, 4] += math.pi / 2.0
     rows[:, 4] %= math.pi
+    # the remainder of a tiny negative angle rounds up to pi itself
+    rows[rows[:, 4] >= math.pi, 4] = 0.0
     return rows
+
+
+def zone_frame(
+    ellipses: F64Array, inside: BoolArray
+) -> tuple[F64Array, F64Array, float]:
+    """Move and scale ``(n, 5)`` ellipse rows into the frame of one zone.
+
+    The smallest ellipse flagged in ``inside`` gets its center at the origin and unit area.
+    Returns the moved rows, the ``(x, y)`` shift taken off, and the scale divided out.
+    """
+    # the zone lies within every flagged ellipse, so the smallest one sets the size that
+    # absolute tolerances have to suit
+    flagged = ellipses[inside]
+    center_x, center_y, major, minor, _ = flagged[
+        np.argmin(flagged[:, 2] * flagged[:, 3])
+    ]
+    shift = np.array([center_x, center_y])
+    scale = math.sqrt(math.pi * major * minor)
+    rows = np.array(ellipses, dtype="f8")
+    rows[:, :2] -= shift
+    rows[:, :4] /= scale
+    return rows, shift, scale
 
 
 def require_canonical(ellipses: F64Array) -> None:
@@ -363,13 +387,17 @@ def loops_bounds(loops: Loops) -> Bounds:
     return union_bounds(_arc_bounds(arc) for loop in loops for arc in loop)
 
 
+def _loop_area(loop: Sequence[Arc]) -> float:
+    """Signed area enclosed by one closed loop of arcs."""
+    # green's theorem: each arc contributes ``integral of (1/2)(x dy - y dx)`` in closed form,
+    # about a point on the loop: roundoff gaps between arcs count by their distance from it
+    first, *_ = loop
+    origin = np.array([*first.ellipse.point_at(first.start), 0.0, 0.0, 0.0])
+    return sum(
+        arc_green(arc.ellipse.array - origin, arc.start, arc.end) for arc in loop
+    )
+
+
 def loops_area(loops: Loops) -> float:
     """Signed area enclosed by the boundary loops."""
-    # green's theorem: each arc contributes ``integral of (1/2)(x dy - y dx)`` in closed form
-    return float(
-        sum(
-            arc_green(arc.ellipse.array, arc.start, arc.end)
-            for loop in loops
-            for arc in loop
-        )
-    )
+    return float(sum(_loop_area(loop) for loop in loops))

@@ -131,3 +131,109 @@ def test_zone_svg_path_is_wellformed() -> None:
     assert both is not None
     path = both.svg_path()
     assert path.startswith("M") and path.endswith("Z")
+
+
+@pytest.mark.parametrize("scale", [1e-6, 1e-4, 1.0, 1e4, 1e6])
+@pytest.mark.parametrize("offset", [0.0, 1e3])
+def test_zones_do_not_depend_on_scale_or_position(scale: float, offset: float) -> None:
+    """Zone areas and label points survive scaling and moving the whole layout."""
+    layout = np.array(
+        [
+            [0.0, 0.0, 1.0, 0.8, 0.3],
+            [1.0, 0.1, 0.9, 0.9, 0.0],
+            [0.4, 0.9, 1.1, 0.7, 1.2],
+        ]
+    )
+    moved = layout.copy()
+    moved[:, :2] += offset
+    moved[:, :4] *= scale
+    for mask in range(1, 8):
+        inside = np.array([mask & 1, mask & 2, mask & 4], dtype="?")
+        expected = zone(layout, inside)
+        actual = zone(moved, inside)
+        assert expected is not None and actual is not None
+        assert actual.area == pytest.approx(expected.area * scale**2, rel=1e-6)
+        center_x, center_y = actual.center
+        for row, flag in zip(moved, inside, strict=True):
+            assert Ellipse(row).contains(center_x, center_y) == flag
+
+
+_OUTLIER = np.array(
+    [
+        [0.0, 0.0, 1.0, 0.8, 0.3],
+        [1.0, 0.1, 0.9, 0.9, 0.0],
+        [300.0, 200.0, 0.5, 0.5, 0.0],
+    ]
+)
+_TINY_PAIR = _circles((0.0, 0.0, 10.0), (3.0, 0.0, 1e-3), (3.001, 0.0, 1e-3))
+_TINY_ON_EDGE = _circles((0.0, 0.0, 30.0), (30.0, 0.0, 1e-3))
+
+
+@pytest.mark.parametrize(
+    ("layout", "inside", "area"),
+    [
+        (_OUTLIER, [True, False, False], 1.61625),
+        (_OUTLIER, [False, True, False], 1.64767),
+        (_OUTLIER, [True, True, False], 0.89702),
+        (_TINY_PAIR, [True, True, False], 1.91322e-6),
+        (_TINY_PAIR, [True, True, True], 1.22837e-6),
+        (_TINY_ON_EDGE, [False, True], 1.57081e-6),
+        (_TINY_ON_EDGE, [True, True], 1.57079e-6),
+    ],
+)
+def test_zones_next_to_far_or_huge_sets(
+    layout: NDArray[np.float64], inside: list[bool], area: float
+) -> None:
+    """A zone is unaffected by how far away or how big the other sets are."""
+    found = zone(layout, np.array(inside))
+    assert found is not None
+    assert found.area == pytest.approx(area, rel=1e-4)
+    for row, flag in zip(layout, inside, strict=True):
+        assert Ellipse(row).contains(*found.center) == flag
+
+
+@pytest.mark.parametrize("offset", [1e7, 1e9])
+def test_zone_area_far_from_the_origin(offset: float) -> None:
+    """The area stays accurate when the layout sits far from the origin."""
+    layout = _OUTLIER[:2].copy()
+    layout[:, :2] += offset
+    for inside, area in (([True, False], 1.61625), ([True, True], 0.89702)):
+        found = zone(layout, np.array(inside))
+        assert found is not None
+        assert found.area == pytest.approx(area, rel=1e-4)
+
+
+def test_label_point_of_a_small_zone_is_central() -> None:
+    """The label point has the greatest clearance even beside a far larger set."""
+    layout = _circles((0.0, 0.0, 1e4), (1e4, 0.0, 1.0))
+    outside = zone(layout, np.array([False, True]))
+    assert outside is not None
+    assert np.allclose(outside.center, (1e4 + 0.5, 0.0), rtol=0.0, atol=1e-2)
+
+
+def test_nearly_equal_sets_leave_no_sliver() -> None:
+    """Sets a hair apart count as equal, whatever the layout's scale."""
+    layout = _circles(
+        (2.14646401, -5.49649284, 56.41877477),
+        (2.14623801, -5.49675169, 56.41885315),
+        (-27.45767504, -39.42271737, 39.89407533),
+    )
+    both = zone(layout, np.array([True, True, False]))
+    assert both is not None
+    assert both.area == pytest.approx(7e3, rel=1e-4)
+    assert zone(layout, np.array([True, False, False])) is None
+    assert zone(layout, np.array([False, True, False])) is None
+
+
+@pytest.mark.parametrize("turn", [0.0, 0.5, 1.0, 2.0])
+def test_zones_of_touching_sets(turn: float) -> None:
+    """Sets that touch at a single point leave the other zones intact."""
+    cos, sin = math.cos(turn), math.sin(turn)
+    row = _circles((-cos, -sin, 1.0), (0.0, 0.0, 1.0), (cos, sin, 1.0))
+    lens = 2.0 * math.pi / 3.0 - math.sqrt(3.0) / 2.0
+    left = zone(row, np.array([True, True, False]))
+    middle = zone(row, np.array([False, True, False]))
+    assert left is not None and middle is not None
+    assert left.area == pytest.approx(lens, rel=1e-6)
+    assert middle.area == pytest.approx(math.pi - 2.0 * lens, rel=1e-6)
+    assert zone(row, np.array([True, True, True])) is None
